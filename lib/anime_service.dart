@@ -1,48 +1,136 @@
+
 import 'package:dio/dio.dart';
+
 import 'package:myanime_1/anime.dart';
 import 'package:myanime_1/api_exception.dart';
+import 'package:myanime_1/api_client.dart';
+
+class AnimePage {
+  final List<Anime> animes;
+  final bool hasNext;
+
+  const AnimePage({
+    required this.animes,
+    required this.hasNext,
+  });
+}
 
 class AnimeService {
-  static final _dio = Dio(
-    BaseOptions(
-      baseUrl: "https://kitsu.app/api/edge",
+  static const String _fields =
+      'canonicalTitle,description,averageRating,posterImage,coverImage';
 
-      // How long to wait while opening the connection to the server.
-      connectTimeout: const Duration(seconds: 10),
+  static List<Anime> _parseAnimeList(dynamic data) {
+    if (data is! List) return [];
 
-      // How long to wait for the server to send the response back.
-      receiveTimeout: const Duration(seconds: 15),
+    return data
+        .whereType<Map>()
+        .map(
+          (item) => Anime.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .toList();
+  }
 
-      // How long to wait while uploading the request body (useful for POST/PUT).
-      sendTimeout: const Duration(seconds: 10),
-
-      // Headers sent with every request. Kitsu uses the JSON:API format.
-      headers: {
-        "Accept": "application/vnd.api+json",
-        "Content-Type": "application/vnd.api+json",
-      },
-    ),
-  );
-
-  static Future<List<Anime>> getAllData({int offset = 0}) async {
+  // Load upcoming anime with pagination.
+  static Future<AnimePage> getPageData({
+    int offset = 0,
+  }) async {
     try {
-      final response = await _dio.get(
-        "/anime",
-        queryParameters: {"page[offset]": offset},
+      final response = await ApiClient.dio.get(
+        '/anime',
+        queryParameters: {
+          'filter[status]': 'upcoming',
+          'fields[anime]': _fields,
+          'page[limit]': 20,
+          'page[offset]': offset,
+        },
       );
-      final data = response.data["data"] as List;
-      final List<Anime> animes = [];
-      for (var item in data) {
-        animes.add(Anime.fromJson(item));
-      }
 
-      return animes;
+      final responseData = response.data;
+      final data = responseData['data'];
+      final links = responseData['links'];
+
+      return AnimePage(
+        animes: _parseAnimeList(data),
+        hasNext: links is Map && links['next'] != null,
+      );
     } on DioException catch (e) {
-      // Network / HTTP errors -> a clear message for the user.
       throw ApiException.fromDioException(e);
     } catch (e) {
-      // Anything else (e.g. the JSON did not have the shape we expected).
-      throw const ApiException("Failed to read data from the server.");
+      throw const ApiException(
+        'Failed to read data from the server.',
+      );
+    }
+  }
+
+  // Search all matching anime.
+  static Future<List<Anime>> searchAllAnime(
+    String query,
+  ) async {
+    try {
+      final List<Anime> results = [];
+      int offset = 0;
+      bool hasNext = true;
+
+      while (hasNext) {
+        final response = await ApiClient.dio.get(
+          '/anime',
+          queryParameters: {
+            'filter[text]': query,
+            'fields[anime]': _fields,
+            'page[limit]': 20,
+            'page[offset]': offset,
+          },
+        );
+
+        final responseData = response.data;
+        final data = responseData['data'];
+        final links = responseData['links'];
+
+        final pageAnimes = _parseAnimeList(data);
+
+        results.addAll(pageAnimes);
+        offset += pageAnimes.length;
+
+        hasNext = links is Map &&
+            links['next'] != null &&
+            pageAnimes.isNotEmpty;
+      }
+
+      return results;
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw const ApiException(
+        'Failed to search anime.',
+      );
+    }
+  }
+
+  // Load all favorite anime IDs in one request.
+  static Future<List<Anime>> getFavorites(
+    List<String> ids,
+  ) async {
+    if (ids.isEmpty) return [];
+
+    try {
+      final response = await ApiClient.dio.get(
+        '/anime',
+        queryParameters: {
+          'filter[id]': ids.join(','),
+          'fields[anime]': _fields,
+          'page[limit]': 20,
+        },
+      );
+
+      return _parseAnimeList(response.data['data']);
+    } on DioException catch (e) {
+      throw ApiException.fromDioException(e);
+    } catch (e) {
+      throw const ApiException(
+        'Failed to load favourite anime.',
+      );
     }
   }
 }

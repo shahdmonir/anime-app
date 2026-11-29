@@ -1,78 +1,132 @@
+
 import 'package:flutter/material.dart';
 import 'package:myanime_1/anime.dart';
 
-class AnimeCard extends StatefulWidget {
+class AnimeCard extends StatelessWidget {
   final Anime anime;
+  final bool isFavorite;
+  final VoidCallback onFavoritePressed;
 
-  const AnimeCard({super.key, required this.anime});
+  const AnimeCard({
+    super.key,
+    required this.anime,
+    required this.isFavorite,
+    required this.onFavoritePressed,
+  });
 
-  @override
-  State<AnimeCard> createState() => _AnimeCardState();
-}
-
-class _AnimeCardState extends State<AnimeCard> {
   @override
   Widget build(BuildContext context) {
-    final anime = widget.anime;
     final height = MediaQuery.of(context).size.height;
     final width = MediaQuery.of(context).size.width;
+
+    final imageWidth = width / 4;
+    final imageHeight = height / 4;
+
+    final rating = anime.rating.trim().isEmpty
+        ? 'N/A'
+        : anime.rating;
+
+    final description = anime.desc.trim().isEmpty
+        ? 'No description'
+        : anime.desc;
+
+    Widget imagePlaceholder() {
+      return Container(
+        width: imageWidth,
+        height: imageHeight,
+        color: Colors.grey.shade300,
+        child: const Icon(
+          Icons.image_not_supported,
+          size: 40,
+          color: Colors.grey,
+        ),
+      );
+    }
+
     return Container(
-      width: height / 4,
-      padding: EdgeInsets.all(5),
+      padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         color: Theme.of(context).colorScheme.onPrimary,
-        border: Border.all(color: Theme.of(context).colorScheme.primary),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
       child: Column(
         children: [
           Stack(
             children: [
-              Image.network(
-                fit: BoxFit.fill,
-                anime.image,
-                width: width / 4,
-                height: height / 4,
-                webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                errorBuilder: (context, object, trace) {
-                  return Container(
-                    width: width / 4,
-                    height: height / 4,
-                    decoration: BoxDecoration(color: Colors.red),
-                  );
-                },
-              ),
+              anime.image.trim().isEmpty
+                  ? imagePlaceholder()
+                  : Image.network(
+                      anime.image,
+                      fit: BoxFit.cover,
+                      width: imageWidth,
+                      height: imageHeight,
+                      webHtmlElementStrategy:
+                          WebHtmlElementStrategy.prefer,
+                      errorBuilder: (context, error, stackTrace) {
+                        return imagePlaceholder();
+                      },
+                    ),
+
               Positioned(
-                top: 10,
-                left: 10,
+                top: 5,
+                left: 5,
                 child: IconButton(
                   style: IconButton.styleFrom(
                     backgroundColor: Colors.white,
-                    padding: EdgeInsets.all(3),
+                    padding: const EdgeInsets.all(3),
                   ),
-                  onPressed: () {},
-                  icon: Icon(Icons.favorite, color: Colors.red),
+                  onPressed: onFavoritePressed,
+                  icon: Icon(
+                    isFavorite
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: isFavorite
+                        ? Colors.red
+                        : Colors.grey,
+                  ),
                 ),
               ),
+
               Positioned(
                 top: 10,
                 right: 10,
                 child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 5,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(5),
-                    border: Border.all(color: Colors.red),
                     color: Colors.red,
                   ),
                   child: Text(
-                    anime.rating,
-                    style: TextStyle(color: Colors.black, fontSize: 18),
+                    rating,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          Text(anime.name),
-          Text(anime.desc, maxLines: 3, overflow: TextOverflow.ellipsis),
+
+          Text(
+            anime.name,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
+
+          Text(
+            description,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
