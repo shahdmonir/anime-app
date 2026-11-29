@@ -247,14 +247,3 @@ For a larger application, a centralized state management solution such as Provid
   <b>Empty Favourites</b>
 </p>
 
-## Demo Video
-
-Add a 1–2 minute screen recording demonstrating:
-
-- Network error handling and Retry.
-- Upcoming anime and fallback values.
-- Search with no results.
-- Two accounts with different favourite lists.
-
-**Demo Video:** `ADD_YOUR_VIDEO_LINK_HERE`
-
