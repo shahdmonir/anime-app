@@ -54,13 +54,13 @@ The project separates its responsibilities into different files:
 1. Clone the repository:
 
    ```bash
-   git clone YOUR_GITHUB_REPOSITORY_URL
+   git clone https://github.com/shahdmonir/anime-app.git
    ```
 
 2. Open the project folder:
 
    ```bash
-   cd YOUR_PROJECT_FOLDER
+   cd anime-app
    ```
 
 3. Install dependencies:
